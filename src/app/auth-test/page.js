@@ -50,6 +50,47 @@ export default function AuthTestPage() {
       setLoading(false);
     }
   };
+  const handleGetToken = async () => {
+    setLoading(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const { data, error } = await authClient.token();
+
+      if (error) {
+        setError(error.message || "JWT generation failed.");
+        return;
+      }
+
+      console.log("JWT successfully generated:", Boolean(data?.token));
+
+      setMessage(
+        data?.token
+          ? "JWT generated successfully! Check the browser console."
+          : "No token returned.",
+      );
+    } catch (err) {
+      setError(err.message || "JWT generation failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  const handleCopyToken = async () => {
+    try {
+      const { data, error } = await authClient.token();
+
+      if (error) {
+        setError(error.message || "Token generation failed.");
+        return;
+      }
+
+      await navigator.clipboard.writeText(data.token);
+      setMessage("JWT copied! Paste it into Thunder Client.");
+    } catch (err) {
+      setError(err.message || "Could not copy token.");
+    }
+  };
 
   const handleLogout = async () => {
     setLoading(true);
@@ -110,6 +151,19 @@ export default function AuthTestPage() {
                 A valid session is active in this browser.
               </p>
             </div>
+            <button
+              onClick={handleGetToken}
+              disabled={loading}
+              className="w-full rounded-xl bg-[#39D900] px-4 py-3 font-semibold text-[#14251C] transition hover:bg-[#32c400] disabled:opacity-50"
+            >
+              {loading ? "Generating..." : "Test JWT Generation"}
+            </button>
+            <button
+              onClick={handleCopyToken}
+              className="w-full rounded-xl bg-[#39D900] px-4 py-3 font-semibold text-[#14251C] hover:bg-[#32c400]"
+            >
+              Copy JWT for Thunder Client
+            </button>
 
             <button
               onClick={handleLogout}
