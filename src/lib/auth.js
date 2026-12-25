@@ -14,6 +14,18 @@ export const auth = betterAuth({
     enabled: true,
   },
 
+  // Server-controlled user role
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "customer",
+        input: false,
+      },
+    },
+  },
+
   plugins: [
     jwt({
       jwt: {
@@ -22,6 +34,7 @@ export const auth = betterAuth({
         definePayload: ({ user }) => ({
           id: user.id,
           email: user.email,
+          role: user.role || "customer",
         }),
       },
     }),
