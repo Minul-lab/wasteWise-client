@@ -1,0 +1,474 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Recycle,
+  RefreshCw,
+} from "lucide-react";
+import { fetchWithAuth } from "@/lib/api-client";
+
+function CategoryRecyclingCard({
+  pickup,
+  item,
+  existingRecord,
+  onSaved,
+}) {
+  const actual = Number(item.actualWeightKg ?? 0);
+  const [recyclable, setRecyclable] = useState(
+    existingRecord ? String(existingRecord.recyclableWeightKg) : String(actual),
+  );
+  const [nonRecyclable, setNonRecyclable] = useState(
+    existingRecord ? String(existingRecord.nonRecyclableWeightKg) : "0",
+  );
+  const [recyclingCenter, setRecyclingCenter] = useState(
+    existingRecord?.recyclingCenter || "",
+  );
+  const [notes, setNotes] = useState(existingRecord?.notes || "");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const handleCreate = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+
+    const recVal = Number(recyclable);
+    const nonRecVal = Number(nonRecyclable);
+
+    if (
+      recyclable === "" ||
+      nonRecyclable === "" ||
+      !Number.isFinite(recVal) ||
+      !Number.isFinite(nonRecVal) ||
+      recVal < 0 ||
+      nonRecVal < 0
+    ) {
+      setError("Enter valid non-negative recyclable and non-recyclable weights.");
+      return;
+    }
+
+    if (Math.abs(recVal + nonRecVal - actual) > 1e-6) {
+      setError(
+        `Recyclable (${recVal} kg) + Non-recyclable (${nonRecVal} kg) must equal ${actual} kg.`,
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetchWithAuth(`/api/recycling/pickup/${pickup._id}`, {
+        method: "POST",
+        body: JSON.stringify({
+          category: item.category,
+          actualWeightKg: actual,
+          recyclableWeightKg: recVal,
+          nonRecyclableWeightKg: nonRecVal,
+          recyclingCenter: recyclingCenter.trim(),
+          notes: notes.trim(),
+        }),
+      });
+      setSuccess("Recycling record saved as PENDING.");
+      onSaved(res?.data, null);
+    } catch (err) {
+      setError(err?.message || "Could not save recycling record.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleMarkProcessed = async () => {
+    setError("");
+    setSuccess("");
+    setSubmitting(true);
+
+    try {
+      const res = await fetchWithAuth(
+        `/api/recycling/${existingRecord._id}/process`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            recyclingCenter: recyclingCenter.trim(),
+            notes: notes.trim(),
+          }),
+        },
+      );
+      const completed = res?.data?.pickup;
+      setSuccess(
+        completed?.status === "COMPLETED"
+          ? "Category processed. All categories done — pickup marked COMPLETED!"
+          : "Category marked as PROCESSED.",
+      );
+      onSaved(res?.data?.record, completed || null);
+    } catch (err) {
+      setError(err?.message || "Could not process recycling record.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const isProcessed = existingRecord?.status === "PROCESSED";
+
+  return (
+    <div className="rounded-2xl border border-[#e5ede6] bg-[#F7FAF7] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-bold text-[#14251C]">
+            {item.categoryName}
+          </h3>
+          <p className="text-xs text-[#53665a]">
+            Actual collected weight: <strong>{actual} kg</strong>
+          </p>
+        </div>
+        <span
+          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+            isProcessed
+              ? "bg-[#e3f5e0] text-[#064B32] border-[#b7deb1]"
+              : existingRecord
+                ? "bg-amber-50 text-amber-800 border-amber-200"
+                : "bg-slate-100 text-slate-700 border-slate-200"
+          }`}
+        >
+          {existingRecord ? existingRecord.status : "NOT RECORDED"}
+        </span>
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">
+          {error}
+        </p>
+      )}
+      {success && (
+        <p role="status" className="mt-3 rounded-xl bg-[#e3f5e0] px-3 py-2 text-xs text-[#064B32]">
+          {success}
+        </p>
+      )}
+
+      {!existingRecord ? (
+        <form onSubmit={handleCreate} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#354c3e]">
+              Recyclable Weight (kg)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              disabled={submitting}
+              value={recyclable}
+              onChange={(event) => setRecyclable(event.target.value)}
+              className="w-full rounded-xl border border-[#cfe0d2] bg-white px-3 py-2 text-xs text-[#14251C] outline-none focus:border-[#064B32]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#354c3e]">
+              Non-recyclable Weight (kg)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              disabled={submitting}
+              value={nonRecyclable}
+              onChange={(event) => setNonRecyclable(event.target.value)}
+              className="w-full rounded-xl border border-[#cfe0d2] bg-white px-3 py-2 text-xs text-[#14251C] outline-none focus:border-[#064B32]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#354c3e]">
+              Recycling Center (optional)
+            </label>
+            <input
+              type="text"
+              disabled={submitting}
+              value={recyclingCenter}
+              onChange={(event) => setRecyclingCenter(event.target.value)}
+              placeholder="Center name"
+              className="w-full rounded-xl border border-[#cfe0d2] bg-white px-3 py-2 text-xs text-[#14251C] outline-none focus:border-[#064B32]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#354c3e]">
+              Processing Notes (optional)
+            </label>
+            <input
+              type="text"
+              disabled={submitting}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Sorting notes"
+              className="w-full rounded-xl border border-[#cfe0d2] bg-white px-3 py-2 text-xs text-[#14251C] outline-none focus:border-[#064B32]"
+            />
+          </div>
+          <div className="sm:col-span-2 flex justify-end">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#064B32] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0b6241] disabled:opacity-65"
+            >
+              {submitting && <Loader2 size={13} className="animate-spin" />}
+              Save Recycling Split
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="mt-3 space-y-3 text-xs text-[#42584a]">
+          <div className="flex flex-wrap gap-4">
+            <span>
+              Recyclable: <strong>{existingRecord.recyclableWeightKg} kg</strong>
+            </span>
+            <span>
+              Non-recyclable:{" "}
+              <strong>{existingRecord.nonRecyclableWeightKg} kg</strong>
+            </span>
+            {existingRecord.recyclingCenter && (
+              <span>
+                Center: <strong>{existingRecord.recyclingCenter}</strong>
+              </span>
+            )}
+          </div>
+          {existingRecord.notes && <p>Notes: {existingRecord.notes}</p>}
+
+          {!isProcessed && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleMarkProcessed}
+                disabled={submitting}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#39D900] px-4 py-2 text-xs font-bold text-[#14251C] transition hover:bg-[#52e31e] disabled:opacity-65"
+              >
+                {submitting ? (
+                  <Loader2 size={13} className="animate-spin" />
+                ) : (
+                  <CheckCircle2 size={13} />
+                )}
+                Mark as PROCESSED
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function OperatorRecyclingView() {
+  const router = useRouter();
+  const [pickups, setPickups] = useState([]);
+  const [recordsByPickup, setRecordsByPickup] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadData() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const [paidList, completedList] = await Promise.all([
+          fetchWithAuth("/api/pickup-requests/assigned?status=PAID"),
+          fetchWithAuth("/api/pickup-requests/assigned?status=COMPLETED"),
+        ]);
+        if (!active) return;
+
+        const combined = [
+          ...(Array.isArray(paidList) ? paidList : []),
+          ...(Array.isArray(completedList) ? completedList : []),
+        ];
+        setPickups(combined);
+
+        const entries = await Promise.all(
+          combined.map(async (pickup) => {
+            try {
+              const res = await fetchWithAuth(
+                `/api/recycling/pickup/${pickup._id}`,
+              );
+              return [pickup._id, Array.isArray(res?.data) ? res.data : []];
+            } catch {
+              return [pickup._id, []];
+            }
+          }),
+        );
+
+        if (!active) return;
+        setRecordsByPickup(Object.fromEntries(entries));
+      } catch (err) {
+        if (!active) return;
+        if (err?.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        setError(err?.message || "Could not load recycling queue.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadData();
+
+    return () => {
+      active = false;
+    };
+  }, [retryCount, router]);
+
+  const handleRecordSaved = (pickupId, savedRecord, completedPickup) => {
+    if (savedRecord) {
+      setRecordsByPickup((prev) => {
+        const list = prev[pickupId] || [];
+        const idx = list.findIndex((r) => r._id === savedRecord._id);
+        const nextList =
+          idx >= 0
+            ? list.map((r, i) => (i === idx ? savedRecord : r))
+            : [...list, savedRecord];
+        return { ...prev, [pickupId]: nextList };
+      });
+    }
+
+    if (completedPickup?.status === "COMPLETED") {
+      setPickups((prev) =>
+        prev.map((p) =>
+          p._id === pickupId ? { ...p, status: "COMPLETED" } : p,
+        ),
+      );
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-bold tracking-[0.16em] text-[#34744a] uppercase">
+            Operator Dashboard
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#14251C] sm:text-3xl">
+            Waste Sorting & Recycling
+          </h1>
+          <p className="mt-1.5 text-sm text-[#53665a]">
+            Split actual collected weights into recyclable and non-recyclable amounts for paid pickups.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setRetryCount((c) => c + 1)}
+          disabled={loading}
+          className="inline-flex items-center gap-2 self-start rounded-full border border-[#cfe0d2] bg-white px-4 py-2 text-sm font-semibold text-[#064B32] transition hover:bg-[#edf5ec] disabled:opacity-60 sm:self-auto"
+        >
+          <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      </div>
+
+      {loading && (
+        <div className="space-y-4" aria-busy="true">
+          {Array.from({ length: 2 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-48 animate-pulse rounded-3xl border border-[#dce8df] bg-white"
+            />
+          ))}
+        </div>
+      )}
+
+      {!loading && error && (
+        <div
+          role="alert"
+          className="rounded-3xl border border-red-200 bg-red-50 p-6 text-center"
+        >
+          <AlertCircle className="mx-auto text-red-600" size={28} />
+          <h2 className="mt-3 text-base font-bold text-red-800">
+            Could not load recycling queue
+          </h2>
+          <p className="mt-1 text-sm text-red-700">{error}</p>
+          <button
+            type="button"
+            onClick={() => setRetryCount((c) => c + 1)}
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#064B32] px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            <RefreshCw size={15} />
+            Try Again
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && pickups.length === 0 && (
+        <div className="rounded-3xl border border-dashed border-[#c7dbc9] bg-white px-6 py-14 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf5ec] text-[#064B32]">
+            <Recycle size={24} />
+          </div>
+          <h2 className="mt-4 text-lg font-bold text-[#14251C]">
+            No paid pickups ready for recycling
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-[#53665a]">
+            Once a customer pays for a collected request, it will appear here for sorting and processing.
+          </p>
+        </div>
+      )}
+
+      {!loading && !error && pickups.length > 0 && (
+        <div className="space-y-6">
+          {pickups.map((pickup) => {
+            const pickupRecords = recordsByPickup[pickup._id] || [];
+
+            return (
+              <section
+                key={pickup._id}
+                className="rounded-3xl border border-[#dce8df] bg-white p-6 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5ede6] pb-4">
+                  <div>
+                    <h2 className="text-base font-bold text-[#064B32]">
+                      {pickup.requestNumber}
+                    </h2>
+                    <p className="text-xs text-[#53665a]">
+                      {pickup.customer?.name || "Customer"} ·{" "}
+                      {pickup.pickupAddress}
+                    </p>
+                  </div>
+                  <span
+                    className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
+                      pickup.status === "COMPLETED"
+                        ? "bg-[#e3f5e0] text-[#064B32] border-[#b7deb1]"
+                        : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                    }`}
+                  >
+                    {pickup.status}
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-4">
+                  {(pickup.items || []).map((item) => {
+                    const existingRecord = pickupRecords.find(
+                      (r) =>
+                        String(r.category).toLowerCase() ===
+                        String(item.category).toLowerCase(),
+                    );
+                    return (
+                      <CategoryRecyclingCard
+                        key={`${pickup._id}-${String(item.category)}`}
+                        pickup={pickup}
+                        item={item}
+                        existingRecord={existingRecord}
+                        onSaved={(record, completedPickup) =>
+                          handleRecordSaved(pickup._id, record, completedPickup)
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
