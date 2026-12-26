@@ -33,13 +33,13 @@ const navItems = [
     href: "/dashboard/payments",
     label: "Payments",
     icon: CreditCard,
-    ready: false,
+    ready: true,
   },
   {
     href: "/dashboard/profile",
     label: "Profile",
     icon: UserRound,
-    ready: false,
+    ready: true,
   },
 ];
 
@@ -73,7 +73,9 @@ function SidebarContent({ user, pathname, onNavigate, onSignOut, signingOut }) {
 
         <nav aria-label="Customer dashboard navigation" className="space-y-1">
           {navItems.map(({ href, label, icon: Icon, ready }) => {
-            const isActive = pathname === href;
+            const isActive =
+              pathname === href ||
+              (href !== "/dashboard" && pathname.startsWith(`${href}/`));
             return (
               <Link
                 key={href}

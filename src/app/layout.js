@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Navbar from "@/components/public/Navbar";
 import Footer from "@/components/public/Footer";
 import "./globals.css";
@@ -11,7 +12,9 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
-        <Navbar />
+        <Suspense fallback={<div className="h-[73px] border-b border-[#dce8df] bg-white" />}>
+          <Navbar />
+        </Suspense>
         <div className="flex-1">{children}</div>
         <Footer />
       </body>
