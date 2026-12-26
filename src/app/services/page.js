@@ -31,7 +31,7 @@ export default function ServicesPage() {
         </div>
         <div className="mt-10 flex flex-wrap gap-3">
           <Link href="/waste-categories" className="inline-flex items-center gap-2 rounded-full bg-[#064B32] px-6 py-3 font-semibold text-white hover:bg-[#0b6241]">Browse categories <ArrowRight size={18} /></Link>
-          <Link href="/auth-test" className="rounded-full border border-[#9cbaa1] px-6 py-3 font-semibold text-[#064B32] hover:bg-[#e2f0df]">Account</Link>
+          <Link href="/login" className="rounded-full border border-[#9cbaa1] px-6 py-3 font-semibold text-[#064B32] hover:bg-[#e2f0df]">Sign in</Link>
         </div>
       </section>
     </main>

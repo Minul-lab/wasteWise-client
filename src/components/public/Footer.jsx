@@ -13,7 +13,8 @@ export default function Footer() {
           <Link href="/">Home</Link>
           <Link href="/services">Services</Link>
           <Link href="/waste-categories">Waste categories</Link>
-          <Link href="/auth-test">Account</Link>
+          <Link href="/login">Sign in</Link>
+          <Link href="/register">Sign up</Link>
         </div>
       </div>
       <div className="border-t border-[#e3ebe4] px-5 py-4 text-center text-xs text-[#53665a]">WasteWise · Smart Waste Collection & Recycling</div>

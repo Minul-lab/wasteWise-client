@@ -14,7 +14,7 @@ export const auth = betterAuth({
     enabled: true,
   },
 
-  // Server-controlled user role
+  // Server-controlled user role and customer contact fields
   user: {
     additionalFields: {
       role: {
@@ -22,6 +22,10 @@ export const auth = betterAuth({
         required: false,
         defaultValue: "customer",
         input: false,
+      },
+      phone: {
+        type: "string",
+        required: false,
       },
     },
   },
