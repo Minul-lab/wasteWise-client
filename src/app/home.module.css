@@ -1,0 +1,47 @@
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.heroCopy {
+  animation: arrive 550ms ease-out both;
+}
+
+.heroArt {
+  animation: arrive 650ms 90ms ease-out both;
+}
+
+.card {
+  animation: arrive 480ms ease-out backwards;
+  animation-delay: calc(var(--index, 0) * 65ms);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgb(6 75 50 / 9%);
+}
+
+.hero {
+  background:
+    radial-gradient(ellipse at 92% 15%, rgb(194 230 192 / 65%), transparent 43%),
+    linear-gradient(120deg, #f7faf4, #e7f3e4);
+}
+
+.awareness {
+  background:
+    radial-gradient(circle at 88% 20%, rgb(57 217 0 / 15%), transparent 32%),
+    linear-gradient(120deg, #064b32, #123e2d);
+}
+
+.rings {
+  background: repeating-radial-gradient(circle, transparent 0 22px, rgb(255 255 255 / 12%) 23px 24px, transparent 25px 37px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCopy, .heroArt, .card {
+    animation: none;
+    transition: none;
+  }
+  .card:hover { transform: none; }
+}
