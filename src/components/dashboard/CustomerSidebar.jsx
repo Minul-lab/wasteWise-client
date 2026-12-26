@@ -21,13 +21,13 @@ const navItems = [
     href: "/dashboard/request-pickup",
     label: "Request Pickup",
     icon: PlusCircle,
-    ready: false,
+    ready: true,
   },
   {
     href: "/dashboard/requests",
     label: "My Requests",
     icon: ClipboardList,
-    ready: false,
+    ready: true,
   },
   {
     href: "/dashboard/payments",
