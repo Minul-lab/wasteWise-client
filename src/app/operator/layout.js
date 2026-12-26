@@ -24,7 +24,7 @@ async function AuthenticatedOperatorShell({ children }) {
 
   const role = String(session.user.role || "customer").trim().toLowerCase();
 
-  if (role !== "operator") {
+  if (role !== "operator" || session.user.isActive === false) {
     return (
       <AccessDeniedView role={role} email={session.user.email || ""} />
     );
