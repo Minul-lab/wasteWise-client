@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock3,
-  ImageOff,
   Layers3,
   Loader2,
   MapPin,
@@ -22,6 +21,8 @@ import {
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
 import { publicApiUrl } from "@/lib/public-api";
+import ImageUploadField from "@/components/upload/ImageUploadField";
+import UploadedImage from "@/components/upload/UploadedImage";
 
 const STEPS = [
   { id: 1, label: "Categories", icon: Layers3 },
@@ -85,6 +86,8 @@ export default function RequestPickupForm() {
 
   // Step 1 & 2 selections: { [categoryId]: { estimatedWeightKg: string, description: string } }
   const [selectedItems, setSelectedItems] = useState({});
+  const [wasteImageUrl, setWasteImageUrl] = useState("");
+  const [imageUploading, setImageUploading] = useState(false);
 
   // Step 3 pickup info
   const [serviceAreaId, setServiceAreaId] = useState("");
@@ -356,6 +359,7 @@ export default function RequestPickupForm() {
         preferredPickupDate,
         preferredTimeSlot,
         additionalInstructions: additionalInstructions.trim(),
+        wasteImageUrl,
       };
 
       const created = await fetchWithAuth("/api/pickup-requests", {
@@ -652,14 +656,19 @@ export default function RequestPickupForm() {
               })}
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#dce8df] bg-[#f7faf7] px-4 py-3 text-xs text-[#53665a]">
-              <ImageOff size={16} className="mt-0.5 shrink-0 text-[#66806d]" />
-              <span>
-                Optional waste image upload is not available yet because image
-                hosting is not configured in this project. You can proceed
-                without uploading an image.
-              </span>
-            </div>
+            <ImageUploadField
+              id="waste-image"
+              label="Waste photo (optional)"
+              description="Attach a clear photo of the waste to help the operator prepare. JPEG, PNG, or WebP up to 5 MB."
+              folder="requests"
+              value={wasteImageUrl}
+              onChange={(url) => {
+                setWasteImageUrl(url);
+                setStepError("");
+              }}
+              disabled={submitting}
+              onUploadingChange={setImageUploading}
+            />
           </section>
         )}
 
@@ -982,6 +991,19 @@ export default function RequestPickupForm() {
               )}
             </div>
 
+            {wasteImageUrl && (
+              <div className="rounded-2xl border border-[#dce8df] bg-white p-4">
+                <p className="mb-2 text-xs font-semibold tracking-wide text-[#66806d] uppercase">
+                  Waste photo
+                </p>
+                <UploadedImage
+                  src={wasteImageUrl}
+                  alt="Waste preview"
+                  className="h-52 w-full rounded-xl border border-[#dce8df] object-cover"
+                />
+              </div>
+            )}
+
             <p className="text-xs text-[#66806d]">
               Note: This estimate is for display only. The backend independently
               verifies current category prices and calculates the authoritative
@@ -1095,20 +1117,25 @@ export default function RequestPickupForm() {
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-2 rounded-full bg-[#064B32] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0b6241]"
+                disabled={imageUploading}
+                className="inline-flex items-center gap-2 rounded-full bg-[#064B32] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0b6241] disabled:cursor-not-allowed disabled:opacity-65"
               >
-                Continue
+                {imageUploading ? "Uploading image..." : "Continue"}
                 <ArrowRight size={16} />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={submitting}
+                disabled={submitting || imageUploading}
                 className="inline-flex items-center gap-2 rounded-full bg-[#064B32] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0b6241] disabled:cursor-not-allowed disabled:opacity-65"
               >
-                {submitting && <Loader2 size={16} className="animate-spin" />}
-                {submitting ? "Submitting request..." : "Submit Request"}
+                {(submitting || imageUploading) && <Loader2 size={16} className="animate-spin" />}
+                {imageUploading
+                  ? "Uploading image..."
+                  : submitting
+                    ? "Submitting request..."
+                    : "Submit Request"}
               </button>
             )}
           </div>

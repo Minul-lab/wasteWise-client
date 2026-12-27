@@ -33,6 +33,7 @@ async function ProfileLoader() {
     name: user?.name || "",
     email: user?.email || "",
     phone: user?.phone || "",
+    image: user?.image || "",
     role: String(user?.role || "customer").trim().toLowerCase(),
     createdAt: user?.createdAt ? String(user.createdAt) : null,
   };

@@ -18,6 +18,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
+import ImageUploadField from "@/components/upload/ImageUploadField";
+import UploadedImage from "@/components/upload/UploadedImage";
 
 const TIME_SLOTS = [
   "08:00 AM - 10:00 AM",
@@ -82,7 +84,9 @@ export default function OperatorRequestDetailsView({ requestId }) {
     new Date().toISOString().slice(0, 10),
   );
   const [collectionNotes, setCollectionNotes] = useState("");
+  const [collectionProofImageUrl, setCollectionProofImageUrl] = useState("");
   const [collecting, setCollecting] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
@@ -117,6 +121,7 @@ export default function OperatorRequestDetailsView({ requestId }) {
         }
         setActualWeights(initialWeights);
         setCollectionNotes(data.collectionNotes || "");
+        setCollectionProofImageUrl(data.collectionProofImageUrl || "");
       } catch (err) {
         if (!active) return;
         if (err?.status === 401) {
@@ -197,6 +202,7 @@ export default function OperatorRequestDetailsView({ requestId }) {
           method: "PATCH",
           body: JSON.stringify({
             collectedItems,
+            collectionProofImageUrl: collectionProofImageUrl.trim(),
             collectionNotes: collectionNotes.trim(),
             collectedAt: collectionDate,
           }),
@@ -398,6 +404,32 @@ export default function OperatorRequestDetailsView({ requestId }) {
           </table>
         </div>
 
+        {request.wasteImageUrl && (
+          <div className="mt-4 border-t border-[#e5ede6] pt-4">
+            <p className="mb-2 text-xs font-medium text-[#66806d]">
+              Customer Waste Photo
+            </p>
+            <UploadedImage
+              src={request.wasteImageUrl}
+              alt="Customer waste photo"
+              className="h-52 w-full rounded-xl border border-[#dce8df] object-cover"
+            />
+          </div>
+        )}
+
+        {request.collectionProofImageUrl && (
+          <div className="mt-4 border-t border-[#e5ede6] pt-4">
+            <p className="mb-2 text-xs font-medium text-[#66806d]">
+              Collection Proof
+            </p>
+            <UploadedImage
+              src={request.collectionProofImageUrl}
+              alt="Collection proof"
+              className="h-52 w-full rounded-xl border border-[#dce8df] object-cover"
+            />
+          </div>
+        )}
+
         <div className="mt-4 flex flex-wrap justify-between gap-4 border-t border-[#e5ede6] pt-4 text-sm">
           <span className="text-[#53665a]">
             Estimated Fee:{" "}
@@ -569,20 +601,32 @@ export default function OperatorRequestDetailsView({ requestId }) {
               />
             </div>
 
-            <p className="rounded-xl bg-[#f4f9f3] px-3.5 py-2.5 text-xs text-[#53665a]">
-              Optional collection proof image upload is not configured in this environment.
-            </p>
+            <ImageUploadField
+              id="collection-proof-image"
+              label="Collection proof image (optional)"
+              description="Attach a photo of the collected waste as proof. JPEG, PNG, or WebP up to 5 MB."
+              folder="collection-proofs"
+              value={collectionProofImageUrl}
+              onChange={(url) => {
+                setCollectionProofImageUrl(url);
+                setActionError("");
+              }}
+              disabled={collecting}
+              onUploadingChange={setImageUploading}
+            />
 
             <div className="flex justify-end">
               <button
                 type="submit"
-                disabled={collecting}
-                className="inline-flex items-center gap-2 rounded-full bg-[#064B32] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0b6241] disabled:opacity-65"
+                disabled={collecting || imageUploading}
+                className="inline-flex items-center gap-2 rounded-full bg-[#064B32] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0b6241] disabled:cursor-not-allowed disabled:opacity-65"
               >
-                {collecting && <Loader2 size={15} className="animate-spin" />}
-                {collecting
-                  ? "Recording Collection..."
-                  : "Submit Collection & Final Fee"}
+                {(collecting || imageUploading) && <Loader2 size={15} className="animate-spin" />}
+                {imageUploading
+                  ? "Uploading proof image..."
+                  : collecting
+                    ? "Recording Collection..."
+                    : "Submit Collection & Final Fee"}
               </button>
             </div>
           </form>

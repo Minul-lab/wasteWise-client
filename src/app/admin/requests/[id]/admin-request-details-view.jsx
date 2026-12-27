@@ -15,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
+import UploadedImage from "@/components/upload/UploadedImage";
 
 function formatDate(value, includeTime = false) {
   if (!value) return "—";
@@ -318,6 +319,39 @@ export default function AdminRequestDetailsView({ requestId }) {
           )}
         </div>
       </section>
+
+      {(request.wasteImageUrl || request.collectionProofImageUrl || request.collectionNotes) && (
+        <section className="rounded-3xl border border-[#dce8df] bg-white p-6 shadow-sm">
+          <h2 className="text-base font-bold text-[#14251C]">Photos & Collection Proof</h2>
+          <div className="mt-3 grid gap-4 md:grid-cols-2">
+            {request.wasteImageUrl && (
+              <div>
+                <p className="mb-1.5 text-xs font-medium text-[#66806d]">Customer Waste Photo</p>
+                <UploadedImage
+                  src={request.wasteImageUrl}
+                  alt="Customer waste photo"
+                  className="h-52 w-full rounded-xl border border-[#dce8df] object-cover"
+                />
+              </div>
+            )}
+            {request.collectionProofImageUrl && (
+              <div>
+                <p className="mb-1.5 text-xs font-medium text-[#66806d]">Collection Proof</p>
+                <UploadedImage
+                  src={request.collectionProofImageUrl}
+                  alt="Collection proof"
+                  className="h-52 w-full rounded-xl border border-[#dce8df] object-cover"
+                />
+              </div>
+            )}
+          </div>
+          {request.collectionNotes && (
+            <p className="mt-3 text-sm text-[#42584a]">
+              <strong>Collection notes:</strong> {request.collectionNotes}
+            </p>
+          )}
+        </section>
+      )}
 
       {recyclingRecords.length > 0 && (
         <section className="rounded-3xl border border-[#dce8df] bg-white p-6 shadow-sm">

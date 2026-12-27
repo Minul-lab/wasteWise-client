@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import UploadedImage from "@/components/upload/UploadedImage";
 
 const navItems = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -31,9 +32,17 @@ function SidebarContent({ user, pathname, onNavigate, onSignOut, signingOut }) {
       <div>
         <div className="mb-6 rounded-2xl border border-[#dce8df] bg-[#f4f9f3] p-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#064B32] text-sm font-bold text-white">
-              {initial}
-            </div>
+            {user?.image ? (
+              <UploadedImage
+                src={user.image}
+                alt={`${user?.name || "Admin"} profile photo`}
+                className="h-10 w-10 shrink-0 rounded-xl border border-[#dce8df] object-cover"
+              />
+            ) : (
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#064B32] text-sm font-bold text-white">
+                {initial}
+              </div>
+            )}
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-[#14251C]">
                 {user?.name || "Admin"}

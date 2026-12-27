@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
+import ImageUploadField from "@/components/upload/ImageUploadField";
 
 const EMPTY_FORM = {
   name: "",
@@ -35,6 +36,7 @@ export default function AdminCategoriesView() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const [detailsCategory, setDetailsCategory] = useState(null);
   const [actionError, setActionError] = useState("");
@@ -71,6 +73,7 @@ export default function AdminCategoriesView() {
   const openCreate = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setImageUploading(false);
     setActionError("");
     setFormOpen(true);
   };
@@ -84,6 +87,7 @@ export default function AdminCategoriesView() {
       pricePerKg: String(cat.pricePerKg ?? ""),
       isActive: cat.isActive !== false,
     });
+    setImageUploading(false);
     setActionError("");
     setFormOpen(true);
   };
@@ -94,6 +98,7 @@ export default function AdminCategoriesView() {
     setActionSuccess("");
 
     const trimmedName = form.name.trim();
+    const trimmedImage = form.image.trim();
     const price = Number(form.pricePerKg);
 
     if (!trimmedName) {
@@ -104,7 +109,11 @@ export default function AdminCategoriesView() {
       setActionError("Price per kg must be a valid non-negative number.");
       return;
     }
-    if (form.image.trim() && !/^https?:\/\/|^\/[^/]/i.test(form.image.trim())) {
+    if (!editingId && !trimmedImage) {
+      setActionError("Category image is required.");
+      return;
+    }
+    if (trimmedImage && !/^https?:\/\/|^\/[^/]/i.test(trimmedImage)) {
       setActionError("Image must be an http(s) URL or relative path starting with '/'.");
       return;
     }
@@ -114,10 +123,15 @@ export default function AdminCategoriesView() {
       const payload = {
         name: trimmedName,
         description: form.description.trim(),
-        image: form.image.trim(),
         pricePerKg: price,
         isActive: Boolean(form.isActive),
       };
+
+      // Legacy categories may not have an image yet; let them save other edits
+      // without clearing the missing image. Any present image is validated.
+      if (trimmedImage) {
+        payload.image = trimmedImage;
+      }
 
       if (editingId) {
         await fetchWithAuth(`/api/v1/categories/${editingId}`, {
@@ -360,16 +374,21 @@ export default function AdminCategoriesView() {
                   className="w-full rounded-xl border border-[#cfe0d2] px-3.5 py-2.5 text-sm outline-none focus:border-[#064B32]"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#14251C]">Image URL (optional)</label>
-                <input
-                  type="text"
-                  placeholder="https://... or /images/plastic.png"
-                  value={form.image}
-                  onChange={(e) => setForm((f) => ({ ...f, image: e.target.value }))}
-                  className="w-full rounded-xl border border-[#cfe0d2] px-3.5 py-2.5 text-sm outline-none focus:border-[#064B32]"
-                />
-              </div>
+              <ImageUploadField
+                id="category-image"
+                label="Category image"
+                description="JPEG, PNG, or WebP up to 5 MB. Required for new categories; existing categories without an image can add one later."
+                folder="categories"
+                value={form.image}
+                onChange={(url) => {
+                  setForm((f) => ({ ...f, image: url }));
+                  setActionError("");
+                }}
+                required={!editingId}
+                canRemove={false}
+                disabled={saving}
+                onUploadingChange={setImageUploading}
+              />
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#14251C]">Price per kg (USD)</label>
@@ -398,9 +417,21 @@ export default function AdminCategoriesView() {
                 <button type="button" onClick={() => setFormOpen(false)} className="rounded-full border border-[#cfe0d2] px-4 py-2 text-sm font-semibold text-[#42584a]">
                   Cancel
                 </button>
-                <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-full bg-[#064B32] px-5 py-2 text-sm font-semibold text-white">
-                  {saving && <Loader2 size={14} className="animate-spin" />}
-                  {editingId ? "Save Changes" : "Create Category"}
+                <button
+                  type="submit"
+                  disabled={saving || imageUploading}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#064B32] px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {(saving || imageUploading) && <Loader2 size={14} className="animate-spin" />}
+                  {imageUploading
+                    ? "Uploading image..."
+                    : saving
+                      ? editingId
+                        ? "Saving..."
+                        : "Creating..."
+                      : editingId
+                        ? "Save Changes"
+                        : "Create Category"}
                 </button>
               </div>
             </form>

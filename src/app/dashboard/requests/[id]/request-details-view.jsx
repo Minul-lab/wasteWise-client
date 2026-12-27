@@ -19,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
+import UploadedImage from "@/components/upload/UploadedImage";
 
 const CANCELLABLE_STATUSES = new Set(["REQUESTED", "APPROVED", "SCHEDULED"]);
 
@@ -541,6 +542,20 @@ export default function RequestDetailsView({ requestId }) {
                 </dt>
                 <dd className="mt-0.5 text-[#354c3e]">
                   {request.additionalInstructions}
+                </dd>
+              </div>
+            )}
+            {request.wasteImageUrl && (
+              <div>
+                <dt className="text-xs font-medium text-[#66806d]">
+                  Waste Photo
+                </dt>
+                <dd className="mt-1.5">
+                  <UploadedImage
+                    src={request.wasteImageUrl}
+                    alt="Waste photo"
+                    className="max-h-56 w-full rounded-xl border border-[#dce8df] object-cover"
+                  />
                 </dd>
               </div>
             )}
