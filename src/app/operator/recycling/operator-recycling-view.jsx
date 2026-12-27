@@ -5,12 +5,16 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Loader2,
   Recycle,
   RefreshCw,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
 import { useToast } from "@/components/ui/toast";
+
+const PAGE_SIZE = 5;
 
 function CategoryRecyclingCard({
   pickup,
@@ -306,6 +310,9 @@ export default function OperatorRecyclingView() {
   const [pickups, setPickups] = useState([]);
   const [centers, setCenters] = useState([]);
   const [recordsByPickup, setRecordsByPickup] = useState({});
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
@@ -318,9 +325,16 @@ export default function OperatorRecyclingView() {
       setError("");
 
       try {
-        const [paidList, completedList, centerList] = await Promise.all([
-          fetchWithAuth("/api/pickup-requests/assigned?status=PAID"),
-          fetchWithAuth("/api/pickup-requests/assigned?status=COMPLETED"),
+        const params = new URLSearchParams();
+        params.set("statuses", "PAID,COMPLETED");
+        params.set("sort", "desc");
+        params.set("page", String(page));
+        params.set("limit", String(PAGE_SIZE));
+
+        const [assignedList, centerList] = await Promise.all([
+          fetchWithAuth(
+            `/api/pickup-requests/assigned?${params.toString()}`,
+          ),
           fetchWithAuth("/api/recycling-centers"),
         ]);
         if (!active) return;
@@ -332,11 +346,28 @@ export default function OperatorRecyclingView() {
             : [];
         setCenters(activeCenters);
 
-        const combined = [
-          ...(Array.isArray(paidList) ? paidList : []),
-          ...(Array.isArray(completedList) ? completedList : []),
-        ];
+        const isLegacyArray = Array.isArray(assignedList);
+        const combined = isLegacyArray
+          ? assignedList
+          : Array.isArray(assignedList?.items)
+            ? assignedList.items
+            : [];
+        const nextTotalPages = isLegacyArray
+          ? 1
+          : Math.max(1, Number(assignedList?.totalPages) || 1);
+
+        if (!isLegacyArray && page > nextTotalPages) {
+          setPage(nextTotalPages);
+          return;
+        }
+
         setPickups(combined);
+        setTotal(
+          isLegacyArray
+            ? combined.length
+            : Number(assignedList?.total) || combined.length,
+        );
+        setTotalPages(nextTotalPages);
 
         const entries = await Promise.all(
           combined.map(async (pickup) => {
@@ -370,7 +401,7 @@ export default function OperatorRecyclingView() {
     return () => {
       active = false;
     };
-  }, [retryCount, router]);
+  }, [page, retryCount, router]);
 
   const handleRecordSaved = (pickupId, savedRecord, completedPickup) => {
     if (savedRecord) {
@@ -520,6 +551,34 @@ export default function OperatorRecyclingView() {
               </section>
             );
           })}
+        </div>
+      )}
+
+      {!loading && !error && pickups.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#dce8df] bg-white px-4 py-3 text-xs text-[#42584a] sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            Showing page <strong>{page}</strong> of <strong>{totalPages}</strong> ({total} total)
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex items-center gap-1 rounded-full border border-[#cfe0d2] px-3 py-1.5 font-semibold text-[#064B32] transition hover:bg-[#edf5ec] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ChevronLeft size={14} />
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex items-center gap-1 rounded-full border border-[#cfe0d2] px-3 py-1.5 font-semibold text-[#064B32] transition hover:bg-[#edf5ec] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Next
+              <ChevronRight size={14} />
+            </button>
+          </div>
         </div>
       )}
     </div>

@@ -12,7 +12,7 @@ export default function RegisterPage() {
     <AuthShell
       eyebrow="Customer registration"
       title="Create your account"
-      description="Sign up for a customer account to schedule waste pickups and follow recycling updates."
+      description="Sign up for a customer account to schedule waste pickups and follow recycling updates, or continue with Google."
       footer={
         <>
           Already have an account?{" "}

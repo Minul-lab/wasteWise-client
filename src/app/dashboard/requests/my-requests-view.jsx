@@ -8,6 +8,8 @@ import {
   ArrowRight,
   ArrowUpDown,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   PackageOpen,
   PlusCircle,
@@ -16,6 +18,8 @@ import {
   X,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
+
+const PAGE_SIZE = 10;
 
 const REQUEST_STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -122,6 +126,9 @@ export default function MyRequestsView() {
   const router = useRouter();
 
   const [requests, setRequests] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [viewState, setViewState] = useState("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -133,6 +140,7 @@ export default function MyRequestsView() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      setPage(1);
       setDebouncedSearch(searchInput.trim());
     }, 250);
     return () => clearTimeout(timer);
@@ -150,6 +158,8 @@ export default function MyRequestsView() {
         if (debouncedSearch) params.set("search", debouncedSearch);
         if (statusFilter) params.set("status", statusFilter);
         params.set("sort", sortOrder);
+        params.set("page", String(page));
+        params.set("limit", String(PAGE_SIZE));
 
         const data = await fetchWithAuth(
           `/api/pickup-requests/my?${params.toString()}`,
@@ -157,11 +167,29 @@ export default function MyRequestsView() {
 
         if (!active) return;
 
-        if (!Array.isArray(data)) {
+        const isLegacyArray = Array.isArray(data);
+        const items = isLegacyArray
+          ? data
+          : Array.isArray(data?.items)
+            ? data.items
+            : null;
+
+        if (!items) {
           throw new Error("Unexpected response format from the server.");
         }
 
-        setRequests(data);
+        const nextTotalPages = isLegacyArray
+          ? 1
+          : Math.max(1, Number(data?.totalPages) || 1);
+
+        if (!isLegacyArray && page > nextTotalPages) {
+          setPage(nextTotalPages);
+          return;
+        }
+
+        setRequests(items);
+        setTotal(isLegacyArray ? items.length : Number(data?.total) || items.length);
+        setTotalPages(nextTotalPages);
         setViewState("ready");
       } catch (error) {
         if (!active) return;
@@ -183,16 +211,16 @@ export default function MyRequestsView() {
     return () => {
       active = false;
     };
-  }, [debouncedSearch, statusFilter, sortOrder, attempt, router]);
+  }, [debouncedSearch, statusFilter, sortOrder, page, attempt, router]);
 
   const hasActiveFilters = Boolean(debouncedSearch || statusFilter);
 
   const resultLabel = useMemo(() => {
-    const count = requests.length;
-    return `${count} ${count === 1 ? "request" : "requests"}`;
-  }, [requests.length]);
+    return `${total} ${total === 1 ? "request" : "requests"}`;
+  }, [total]);
 
   const handleResetFilters = () => {
+    setPage(1);
     setSearchInput("");
     setDebouncedSearch("");
     setStatusFilter("");
@@ -248,6 +276,7 @@ export default function MyRequestsView() {
                 onClick={() => {
                   setSearchInput("");
                   setDebouncedSearch("");
+                  setPage(1);
                 }}
                 className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[#66806d] hover:bg-[#edf5ec] hover:text-[#064B32]"
               >
@@ -258,7 +287,10 @@ export default function MyRequestsView() {
 
           <select
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
+            onChange={(event) => {
+              setPage(1);
+              setStatusFilter(event.target.value);
+            }}
             aria-label="Filter by request status"
             className="w-full rounded-xl border border-[#cfe0d2] bg-white px-3.5 py-2.5 text-sm text-[#14251C] outline-none transition focus:border-[#064B32] focus:ring-3 focus:ring-[#064B32]/10"
           >
@@ -277,7 +309,10 @@ export default function MyRequestsView() {
             />
             <select
               value={sortOrder}
-              onChange={(event) => setSortOrder(event.target.value)}
+              onChange={(event) => {
+                setPage(1);
+                setSortOrder(event.target.value);
+              }}
               aria-label="Sort by request date"
               className="w-full rounded-xl border border-[#cfe0d2] bg-white py-2.5 pr-3.5 pl-9 text-sm text-[#14251C] outline-none transition focus:border-[#064B32] focus:ring-3 focus:ring-[#064B32]/10"
             >
@@ -554,6 +589,32 @@ export default function MyRequestsView() {
                 </article>
               );
             })}
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#dce8df] bg-white px-4 py-3 text-xs text-[#42584a] sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Showing page <strong>{page}</strong> of <strong>{totalPages}</strong> ({total} total)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="inline-flex items-center gap-1 rounded-full border border-[#cfe0d2] px-3 py-1.5 font-semibold text-[#064B32] transition hover:bg-[#edf5ec] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <ChevronLeft size={14} />
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="inline-flex items-center gap-1 rounded-full border border-[#cfe0d2] px-3 py-1.5 font-semibold text-[#064B32] transition hover:bg-[#edf5ec] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Next
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
         </>
       )}

@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Clock3,
   DollarSign,
+  MapPin,
   Recycle,
   RefreshCw,
   Scale,
@@ -114,6 +115,8 @@ export default function AdminOverview() {
     recycledVsNonRecycled: { recycledKg: 0, nonRecycledKg: 0 },
     statusDistribution: [],
   };
+
+  const areaStats = Array.isArray(data?.areaStats) ? data.areaStats : [];
 
   const cards = [
     { label: "Total Customers", value: summary.totalCustomers, icon: Users, tone: "bg-sky-50 text-sky-700" },
@@ -350,6 +353,162 @@ export default function AdminOverview() {
               )}
             </section>
           </div>
+
+          <section className="rounded-3xl border border-[#dce8df] bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-[#14251C]">
+                  Area-wise Performance
+                </h2>
+                <p className="mt-1 text-xs text-[#53665a]">
+                  Requests, collected waste, recycling, and revenue grouped by service area.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce8df] bg-[#F7FAF7] px-3 py-1 text-xs font-semibold text-[#064B32]">
+                <MapPin size={13} />
+                {areaStats.length} {areaStats.length === 1 ? "area" : "areas"}
+              </span>
+            </div>
+
+            {areaStats.length === 0 ? (
+              <p className="mt-5 rounded-2xl bg-[#F7FAF7] px-4 py-8 text-center text-sm text-[#53665a]">
+                No area-wise pickup data recorded yet.
+              </p>
+            ) : (
+              <>
+                <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-[#e5ede6] lg:block">
+                  <table className="w-full min-w-[760px] text-left text-sm">
+                    <thead className="border-b border-[#e5ede6] bg-[#f4f9f3] text-xs font-bold tracking-wider text-[#42584a] uppercase">
+                      <tr>
+                        <th className="px-4 py-3">Service Area</th>
+                        <th className="px-4 py-3">Requests</th>
+                        <th className="px-4 py-3">Collected</th>
+                        <th className="px-4 py-3">Recycled</th>
+                        <th className="px-4 py-3 text-right">Revenue</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#edf3ee]">
+                      {areaStats.map((area, idx) => {
+                        const locationLabel =
+                          area.city && area.district
+                            ? [area.city, area.district]
+                                .filter(
+                                  (value, index, list) =>
+                                    list.indexOf(value) === index,
+                                )
+                                .join(", ")
+                            : area.city || area.district || "";
+
+                        return (
+                          <tr
+                            key={area.areaId || `${area.name}-${idx}`}
+                            className="transition hover:bg-[#f9fcf9]"
+                          >
+                            <td className="px-4 py-3">
+                              <p className="font-semibold text-[#14251C]">
+                                {area.name}
+                              </p>
+                              {locationLabel && (
+                                <p className="mt-0.5 text-xs text-[#66806d]">
+                                  {locationLabel}
+                                </p>
+                              )}
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-semibold text-[#14251C]">
+                                {area.totalRequests}
+                              </p>
+                              <p className="mt-0.5 text-xs text-[#66806d]">
+                                {area.pendingRequests} pending · {area.completedRequests} completed
+                              </p>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-[#42584a]">
+                              {formatWeight(area.totalCollectedWeightKg)}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-[#064B32]">
+                              {formatWeight(area.totalRecycledWeightKg)}
+                            </td>
+                            <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-[#064B32]">
+                              {formatCurrency(area.totalRevenue)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-4 grid gap-3 lg:hidden">
+                  {areaStats.map((area, idx) => {
+                    const locationLabel =
+                      area.city && area.district
+                        ? [area.city, area.district]
+                            .filter(
+                              (value, index, list) =>
+                                list.indexOf(value) === index,
+                            )
+                            .join(", ")
+                        : area.city || area.district || "";
+
+                    return (
+                      <article
+                        key={area.areaId || `${area.name}-${idx}`}
+                        className="rounded-2xl border border-[#e5ede6] bg-[#F7FAF7] p-4"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h3 className="text-sm font-bold text-[#14251C]">
+                              {area.name}
+                            </h3>
+                            {locationLabel && (
+                              <p className="mt-0.5 text-xs text-[#66806d]">
+                                {locationLabel}
+                              </p>
+                            )}
+                          </div>
+                          <span className="rounded-full border border-[#cfe0d2] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#064B32]">
+                            {area.totalRequests} requests
+                          </span>
+                        </div>
+                        <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                          <div>
+                            <dt className="text-[#66806d]">Pending</dt>
+                            <dd className="mt-0.5 font-semibold text-[#14251C]">
+                              {area.pendingRequests}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[#66806d]">Completed</dt>
+                            <dd className="mt-0.5 font-semibold text-[#14251C]">
+                              {area.completedRequests}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[#66806d]">Collected</dt>
+                            <dd className="mt-0.5 font-semibold text-[#14251C]">
+                              {formatWeight(area.totalCollectedWeightKg)}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[#66806d]">Recycled</dt>
+                            <dd className="mt-0.5 font-semibold text-[#064B32]">
+                              {formatWeight(area.totalRecycledWeightKg)}
+                            </dd>
+                          </div>
+                          <div className="col-span-2 border-t border-[#dce8df] pt-2">
+                            <dt className="text-[#66806d]">Revenue</dt>
+                            <dd className="mt-0.5 text-sm font-bold text-[#064B32]">
+                              {formatCurrency(area.totalRevenue)}
+                            </dd>
+                          </div>
+                        </dl>
+                      </article>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </section>
 
           <section className="rounded-3xl border border-[#dce8df] bg-white p-6 shadow-sm">
             <h2 className="text-base font-bold text-[#14251C]">

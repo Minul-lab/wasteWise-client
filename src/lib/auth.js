@@ -32,11 +32,23 @@ const db = mongoClient.db();
 
 export const authDb = db;
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+
 export const auth = betterAuth({
   database: mongodbAdapter(db),
 
   emailAndPassword: {
     enabled: true,
+  },
+
+  // Google OAuth: new Google users receive the default customer role above.
+  socialProviders: {
+    google: {
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+      enabled: Boolean(googleClientId && googleClientSecret),
+    },
   },
 
   // Server-controlled user role, active status, and contact fields

@@ -15,6 +15,7 @@ import {
   User,
 } from "lucide-react";
 import ActiveSessionCard from "@/components/auth/ActiveSessionCard";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole } from "@/lib/auth-redirect";
 
@@ -164,7 +165,13 @@ export default function RegisterForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <div className="space-y-4">
+      <GoogleSignInButton
+        disabled={submitting || isRedirecting}
+        label="Sign up with Google"
+      />
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
         <label
           htmlFor="register-name"
@@ -396,6 +403,7 @@ export default function RegisterForm() {
             ? "Creating account..."
             : "Create account"}
       </button>
-    </form>
+      </form>
+    </div>
   );
 }

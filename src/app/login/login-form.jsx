@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
   Mail,
 } from "lucide-react";
 import ActiveSessionCard from "@/components/auth/ActiveSessionCard";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { authClient } from "@/lib/auth-client";
 import {
   formatRoleLabel,
@@ -19,6 +20,20 @@ import {
 } from "@/lib/auth-redirect";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function getAuthErrorMessage(authError) {
+  if (!authError) return "";
+
+  if (authError === "deactivated") {
+    return "Your account has been deactivated. Contact an administrator.";
+  }
+
+  if (authError === "session") {
+    return "Your session could not be verified. Please sign in again.";
+  }
+
+  return "Google sign-in could not be completed. Please try again, or sign in with your email and password. If your account was deactivated, contact an administrator.";
+}
 
 function validateLoginForm({ email, password }) {
   const errors = {};
@@ -39,6 +54,8 @@ function validateLoginForm({ email, password }) {
 
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const authError = searchParams.get("error");
   const redirectTimerRef = useRef(null);
 
   const { data: session, isPending, refetch } = authClient.useSession();
@@ -49,7 +66,9 @@ export default function LoginForm() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState(() =>
+    getAuthErrorMessage(authError),
+  );
   const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
@@ -142,7 +161,10 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <div className="space-y-4">
+      <GoogleSignInButton disabled={submitting || isRedirecting} />
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
         <label
           htmlFor="login-email"
@@ -272,6 +294,7 @@ export default function LoginForm() {
             ? "Signing in..."
             : "Sign in"}
       </button>
-    </form>
+      </form>
+    </div>
   );
 }

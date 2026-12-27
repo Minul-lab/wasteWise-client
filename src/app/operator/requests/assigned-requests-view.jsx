@@ -8,12 +8,16 @@ import {
   ArrowRight,
   ArrowUpDown,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   PackageOpen,
   RefreshCw,
   Search,
   X,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
+
+const PAGE_SIZE = 10;
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -83,6 +87,9 @@ function RequestsSkeleton() {
 export default function AssignedRequestsView() {
   const router = useRouter();
   const [requests, setRequests] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchInput, setSearchInput] = useState("");
@@ -93,6 +100,7 @@ export default function AssignedRequestsView() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      setPage(1);
       setDebouncedSearch(searchInput.trim());
     }, 300);
     return () => clearTimeout(timer);
@@ -109,14 +117,39 @@ export default function AssignedRequestsView() {
       if (debouncedSearch) params.set("search", debouncedSearch);
       if (status) params.set("status", status);
       if (sort) params.set("sort", sort);
+      params.set("page", String(page));
+      params.set("limit", String(PAGE_SIZE));
 
       const query = params.toString();
-      const path = `/api/pickup-requests/assigned${query ? `?${query}` : ""}`;
+      const path = `/api/pickup-requests/assigned?${query}`;
 
       try {
         const data = await fetchWithAuth(path);
         if (!active) return;
-        setRequests(Array.isArray(data) ? data : []);
+
+        const isLegacyArray = Array.isArray(data);
+        const items = isLegacyArray
+          ? data
+          : Array.isArray(data?.items)
+            ? data.items
+            : null;
+
+        if (!items) {
+          throw new Error("Unexpected response format from the server.");
+        }
+
+        const nextTotalPages = isLegacyArray
+          ? 1
+          : Math.max(1, Number(data?.totalPages) || 1);
+
+        if (!isLegacyArray && page > nextTotalPages) {
+          setPage(nextTotalPages);
+          return;
+        }
+
+        setRequests(items);
+        setTotal(isLegacyArray ? items.length : Number(data?.total) || items.length);
+        setTotalPages(nextTotalPages);
       } catch (err) {
         if (!active) return;
         if (err?.status === 401) {
@@ -134,7 +167,7 @@ export default function AssignedRequestsView() {
     return () => {
       active = false;
     };
-  }, [debouncedSearch, status, sort, retryCount, router]);
+  }, [debouncedSearch, status, sort, page, retryCount, router]);
 
   const hasFilters = Boolean(debouncedSearch || status);
 
@@ -191,7 +224,10 @@ export default function AssignedRequestsView() {
 
         <select
           value={status}
-          onChange={(event) => setStatus(event.target.value)}
+          onChange={(event) => {
+            setPage(1);
+            setStatus(event.target.value);
+          }}
           aria-label="Filter by request status"
           className="rounded-xl border border-[#cfe0d2] bg-white px-3.5 py-2.5 text-sm text-[#14251C] outline-none transition focus:border-[#064B32] focus:ring-3 focus:ring-[#064B32]/10"
         >
@@ -204,7 +240,10 @@ export default function AssignedRequestsView() {
 
         <button
           type="button"
-          onClick={() => setSort((prev) => (prev === "desc" ? "asc" : "desc"))}
+          onClick={() => {
+            setPage(1);
+            setSort((prev) => (prev === "desc" ? "asc" : "desc"));
+          }}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#cfe0d2] bg-[#f7faf7] px-3.5 py-2.5 text-sm font-medium text-[#064B32] transition hover:bg-[#edf5ec]"
         >
           <ArrowUpDown size={15} />
@@ -252,6 +291,7 @@ export default function AssignedRequestsView() {
             <button
               type="button"
               onClick={() => {
+                setPage(1);
                 setSearchInput("");
                 setStatus("");
               }}
@@ -373,6 +413,32 @@ export default function AssignedRequestsView() {
                 </Link>
               </article>
             ))}
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#dce8df] bg-white px-4 py-3 text-xs text-[#42584a] sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Showing page <strong>{page}</strong> of <strong>{totalPages}</strong> ({total} total)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="inline-flex items-center gap-1 rounded-full border border-[#cfe0d2] px-3 py-1.5 font-semibold text-[#064B32] transition hover:bg-[#edf5ec] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <ChevronLeft size={14} />
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="inline-flex items-center gap-1 rounded-full border border-[#cfe0d2] px-3 py-1.5 font-semibold text-[#064B32] transition hover:bg-[#edf5ec] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Next
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
         </>
       )}

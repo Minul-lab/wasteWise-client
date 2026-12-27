@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import AuthShell from "@/components/auth/AuthShell";
 import LoginForm from "./login-form";
 
@@ -12,7 +14,7 @@ export default function LoginPage() {
     <AuthShell
       eyebrow="Welcome back"
       title="Sign in to WasteWise"
-      description="Access your account using your email address and password."
+      description="Access your account using your email address and password, or continue with Google."
       footer={
         <>
           New to WasteWise?{" "}
@@ -25,7 +27,16 @@ export default function LoginPage() {
         </>
       }
     >
-      <LoginForm />
+      <Suspense
+        fallback={
+          <div className="flex items-center justify-center gap-2 py-10 text-sm text-[#53665a]">
+            <Loader2 size={18} className="animate-spin text-[#064B32]" />
+            Loading sign-in...
+          </div>
+        }
+      >
+        <LoginForm />
+      </Suspense>
     </AuthShell>
   );
 }
