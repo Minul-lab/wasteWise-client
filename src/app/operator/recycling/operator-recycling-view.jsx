@@ -16,6 +16,7 @@ function CategoryRecyclingCard({
   pickup,
   item,
   existingRecord,
+  centers = [],
   onSaved,
 }) {
   const { toast } = useToast();
@@ -26,10 +27,19 @@ function CategoryRecyclingCard({
   const [nonRecyclable, setNonRecyclable] = useState(
     existingRecord ? String(existingRecord.nonRecyclableWeightKg) : "0",
   );
-  const [recyclingCenter, setRecyclingCenter] = useState(
-    existingRecord?.recyclingCenter || "",
+  const [recyclingCenterId, setRecyclingCenterId] = useState(
+    existingRecord?.recyclingCenterId
+      ? String(existingRecord.recyclingCenterId)
+      : "",
   );
   const [notes, setNotes] = useState(existingRecord?.notes || "");
+  const existingCenterName =
+    existingRecord?.recyclingCenter ||
+    centers.find(
+      (center) =>
+        String(center._id) === String(existingRecord?.recyclingCenterId),
+    )?.name ||
+    "";
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -66,16 +76,19 @@ function CategoryRecyclingCard({
 
     setSubmitting(true);
     try {
+      const payload = {
+        category: item.category,
+        actualWeightKg: actual,
+        recyclableWeightKg: recVal,
+        nonRecyclableWeightKg: nonRecVal,
+        notes: notes.trim(),
+      };
+      if (recyclingCenterId) {
+        payload.recyclingCenterId = recyclingCenterId;
+      }
       const res = await fetchWithAuth(`/api/recycling/pickup/${pickup._id}`, {
         method: "POST",
-        body: JSON.stringify({
-          category: item.category,
-          actualWeightKg: actual,
-          recyclableWeightKg: recVal,
-          nonRecyclableWeightKg: nonRecVal,
-          recyclingCenter: recyclingCenter.trim(),
-          notes: notes.trim(),
-        }),
+        body: JSON.stringify(payload),
       });
       const successMessage = "Recycling record saved as PENDING.";
       setSuccess(successMessage);
@@ -101,7 +114,6 @@ function CategoryRecyclingCard({
         {
           method: "PATCH",
           body: JSON.stringify({
-            recyclingCenter: recyclingCenter.trim(),
             notes: notes.trim(),
           }),
         },
@@ -198,17 +210,31 @@ function CategoryRecyclingCard({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#354c3e]">
+            <label
+              htmlFor={`recycling-center-${pickup._id}-${item.category}`}
+              className="mb-1 block text-xs font-medium text-[#354c3e]"
+            >
               Recycling Center (optional)
             </label>
-            <input
-              type="text"
+            <select
+              id={`recycling-center-${pickup._id}-${item.category}`}
               disabled={submitting}
-              value={recyclingCenter}
-              onChange={(event) => setRecyclingCenter(event.target.value)}
-              placeholder="Center name"
-              className="w-full rounded-xl border border-[#cfe0d2] bg-white px-3 py-2 text-xs text-[#14251C] outline-none focus:border-[#064B32]"
-            />
+              value={recyclingCenterId}
+              onChange={(event) => setRecyclingCenterId(event.target.value)}
+              className="w-full rounded-xl border border-[#cfe0d2] bg-white px-3 py-2 text-xs text-[#14251C] outline-none focus:border-[#064B32] disabled:opacity-60"
+            >
+              <option value="">No recycling center selected</option>
+              {centers.map((center) => (
+                <option key={center._id} value={center._id}>
+                  {center.name} — {center.city}
+                </option>
+              ))}
+            </select>
+            {centers.length === 0 && (
+              <p className="mt-1 text-[11px] text-[#66806d]">
+                No active recycling centers are available yet.
+              </p>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-[#354c3e]">
@@ -244,9 +270,9 @@ function CategoryRecyclingCard({
               Non-recyclable:{" "}
               <strong>{existingRecord.nonRecyclableWeightKg} kg</strong>
             </span>
-            {existingRecord.recyclingCenter && (
+            {existingCenterName && (
               <span>
-                Center: <strong>{existingRecord.recyclingCenter}</strong>
+                Center: <strong>{existingCenterName}</strong>
               </span>
             )}
           </div>
@@ -278,6 +304,7 @@ function CategoryRecyclingCard({
 export default function OperatorRecyclingView() {
   const router = useRouter();
   const [pickups, setPickups] = useState([]);
+  const [centers, setCenters] = useState([]);
   const [recordsByPickup, setRecordsByPickup] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -291,11 +318,19 @@ export default function OperatorRecyclingView() {
       setError("");
 
       try {
-        const [paidList, completedList] = await Promise.all([
+        const [paidList, completedList, centerList] = await Promise.all([
           fetchWithAuth("/api/pickup-requests/assigned?status=PAID"),
           fetchWithAuth("/api/pickup-requests/assigned?status=COMPLETED"),
+          fetchWithAuth("/api/recycling-centers"),
         ]);
         if (!active) return;
+
+        const activeCenters = Array.isArray(centerList)
+          ? centerList
+          : Array.isArray(centerList?.data)
+            ? centerList.data
+            : [];
+        setCenters(activeCenters);
 
         const combined = [
           ...(Array.isArray(paidList) ? paidList : []),
@@ -474,6 +509,7 @@ export default function OperatorRecyclingView() {
                         pickup={pickup}
                         item={item}
                         existingRecord={existingRecord}
+                        centers={centers}
                         onSaved={(record, completedPickup) =>
                           handleRecordSaved(pickup._id, record, completedPickup)
                         }

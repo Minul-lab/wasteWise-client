@@ -10,6 +10,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  Recycle,
   Users,
   X,
 } from "lucide-react";
@@ -21,6 +22,11 @@ const navItems = [
   { href: "/admin/categories", label: "Categories", icon: Layers },
   { href: "/admin/operators", label: "Operators", icon: Users },
   { href: "/admin/areas", label: "Service Areas", icon: MapPin },
+  {
+    href: "/admin/recycling-centers",
+    label: "Recycling Centers",
+    icon: Recycle,
+  },
   { href: "/admin/requests", label: "Requests", icon: ClipboardList },
 ];
 
