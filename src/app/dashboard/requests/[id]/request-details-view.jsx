@@ -19,7 +19,9 @@ import {
   XCircle,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
+import { requestNotificationsRefresh } from "@/lib/notification-events";
 import UploadedImage from "@/components/upload/UploadedImage";
+import { useToast } from "@/components/ui/toast";
 
 const CANCELLABLE_STATUSES = new Set(["REQUESTED", "APPROVED", "SCHEDULED"]);
 
@@ -133,6 +135,7 @@ function DetailsSkeleton() {
 
 export default function RequestDetailsView({ requestId }) {
   const router = useRouter();
+  const { toast } = useToast();
 
   const [request, setRequest] = useState(null);
   const [recyclingRecords, setRecyclingRecords] = useState([]);
@@ -234,9 +237,10 @@ export default function RequestDetailsView({ requestId }) {
 
       payLockRef.current = false;
       setPaying(false);
-      setActionError(
-        error?.message || "Could not start Stripe Checkout. Please try again.",
-      );
+      const message =
+        error?.message || "Could not start Stripe Checkout. Please try again.";
+      setActionError(message);
+      toast.error(message);
     }
   };
 
@@ -255,6 +259,9 @@ export default function RequestDetailsView({ requestId }) {
 
       setShowCancelModal(false);
       setActionSuccess("Your pickup request has been cancelled.");
+      // The server creates a REQUEST_CANCELLED notification for the customer
+      // (and the assigned operator); refresh the bell so its toast appears now.
+      requestNotificationsRefresh();
       reloadDetails();
     } catch (error) {
       if (error?.status === 401) {
@@ -263,9 +270,10 @@ export default function RequestDetailsView({ requestId }) {
       }
 
       setShowCancelModal(false);
-      setActionError(
-        error?.message || "Could not cancel this pickup request.",
-      );
+      const message =
+        error?.message || "Could not cancel this pickup request.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setCancelling(false);
     }

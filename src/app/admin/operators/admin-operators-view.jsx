@@ -15,11 +15,13 @@ import {
   X,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
+import { useToast } from "@/components/ui/toast";
 
 const EMPTY_CREATE = { name: "", email: "", phone: "", password: "" };
 
 export default function AdminOperatorsView() {
   const router = useRouter();
+  const { toast } = useToast();
   const [operators, setOperators] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -81,15 +83,21 @@ export default function AdminOperatorsView() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setActionError(payload?.message || "Could not create operator.");
+        const message = payload?.message || "Could not create operator.";
+        setActionError(message);
+        toast.error(message);
         return;
       }
       setCreateOpen(false);
       setCreateForm(EMPTY_CREATE);
-      setActionSuccess("Operator account created successfully.");
+      const successMessage = "Operator account created successfully.";
+      setActionSuccess(successMessage);
+      toast.success(successMessage, { title: "Operator created" });
       setRetryCount((c) => c + 1);
     } catch (err) {
-      setActionError(err?.message || "Could not create operator.");
+      const message = err?.message || "Could not create operator.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setCreating(false);
     }
@@ -121,10 +129,14 @@ export default function AdminOperatorsView() {
         }),
       });
       setEditingOp(null);
-      setActionSuccess("Operator updated successfully.");
+      const successMessage = "Operator updated successfully.";
+      setActionSuccess(successMessage);
+      toast.success(successMessage, { title: "Operator updated" });
       setRetryCount((c) => c + 1);
     } catch (err) {
-      setActionError(err?.message || "Could not update operator.");
+      const message = err?.message || "Could not update operator.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setSavingEdit(false);
     }
@@ -138,12 +150,16 @@ export default function AdminOperatorsView() {
         method: "PATCH",
         body: JSON.stringify({ isActive: op.isActive === false }),
       });
-      setActionSuccess(
-        `Operator "${op.name}" ${op.isActive === false ? "activated" : "deactivated"}.`,
-      );
+      const successMessage = `Operator "${op.name}" ${op.isActive === false ? "activated" : "deactivated"}.`;
+      setActionSuccess(successMessage);
+      toast.success(successMessage, {
+        title: op.isActive === false ? "Operator activated" : "Operator deactivated",
+      });
       setRetryCount((c) => c + 1);
     } catch (err) {
-      setActionError(err?.message || "Could not update operator status.");
+      const message = err?.message || "Could not update operator status.";
+      setActionError(message);
+      toast.error(message);
     }
   };
 
@@ -154,10 +170,14 @@ export default function AdminOperatorsView() {
       await fetchWithAuth(`/api/admin/operators/${op._id}`, {
         method: "DELETE",
       });
-      setActionSuccess(`Operator "${op.name}" permanently deleted.`);
+      const successMessage = `Operator "${op.name}" permanently deleted.`;
+      setActionSuccess(successMessage);
+      toast.success(successMessage, { title: "Operator deleted" });
       setRetryCount((c) => c + 1);
     } catch (err) {
-      setActionError(err?.message || "Could not delete operator.");
+      const message = err?.message || "Could not delete operator.";
+      setActionError(message);
+      toast.error(message);
     }
   };
 
@@ -170,7 +190,9 @@ export default function AdminOperatorsView() {
         setDetailsData(res.data);
       }
     } catch (err) {
-      setActionError(err?.message || "Could not load operator details.");
+      const message = err?.message || "Could not load operator details.";
+      setActionError(message);
+      toast.error(message);
       setDetailsData(null);
     } finally {
       setLoadingDetails(false);

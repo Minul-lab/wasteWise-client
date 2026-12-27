@@ -21,8 +21,10 @@ import {
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
 import { publicApiUrl } from "@/lib/public-api";
+import { requestNotificationsRefresh } from "@/lib/notification-events";
 import ImageUploadField from "@/components/upload/ImageUploadField";
 import UploadedImage from "@/components/upload/UploadedImage";
+import { useToast } from "@/components/ui/toast";
 
 const STEPS = [
   { id: 1, label: "Categories", icon: Layers3 },
@@ -71,6 +73,7 @@ function getTodayDateInput() {
 export default function RequestPickupForm() {
   const router = useRouter();
   const submitLockRef = useRef(false);
+  const { toast } = useToast();
 
   const [step, setStep] = useState(1);
 
@@ -369,6 +372,9 @@ export default function RequestPickupForm() {
 
       setCreatedRequest(created);
       setStep(5);
+      // The server creates a REQUEST_CREATED notification; refreshing the bell
+      // turns it into a toast with the request number and approval status.
+      requestNotificationsRefresh();
     } catch (error) {
       submitLockRef.current = false;
 
@@ -377,9 +383,11 @@ export default function RequestPickupForm() {
         return;
       }
 
-      setSubmitError(
-        error?.message || "Could not submit your pickup request. Please try again.",
-      );
+      const message =
+        error?.message ||
+        "Could not submit your pickup request. Please try again.";
+      setSubmitError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }

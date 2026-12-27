@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
 import UploadedImage from "@/components/upload/UploadedImage";
+import { useToast } from "@/components/ui/toast";
 
 function formatDate(value, includeTime = false) {
   if (!value) return "—";
@@ -39,6 +40,7 @@ function formatCurrency(amount) {
 
 export default function AdminRequestDetailsView({ requestId }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [request, setRequest] = useState(null);
   const [operators, setOperators] = useState([]);
   const [recyclingRecords, setRecyclingRecords] = useState([]);
@@ -99,7 +101,9 @@ export default function AdminRequestDetailsView({ requestId }) {
     setActionError("");
     setActionSuccess("");
     if (!selectedOperatorId) {
-      setActionError("Select an active operator first.");
+      const message = "Select an active operator first.";
+      setActionError(message);
+      toast.error(message);
       return;
     }
     setSubmitting(true);
@@ -112,10 +116,15 @@ export default function AdminRequestDetailsView({ requestId }) {
         },
       );
       setRequest((prev) => ({ ...prev, ...updated }));
-      setActionSuccess("Request approved and operator assigned. Customer and Operator notified.");
+      const successMessage =
+        "Request approved and operator assigned. Customer and Operator notified.";
+      setActionSuccess(successMessage);
+      toast.success(successMessage, { title: "Request approved" });
       setRetryCount((c) => c + 1);
     } catch (err) {
-      setActionError(err?.message || "Could not approve request.");
+      const message = err?.message || "Could not approve request.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -126,7 +135,9 @@ export default function AdminRequestDetailsView({ requestId }) {
     setActionError("");
     setActionSuccess("");
     if (!selectedOperatorId) {
-      setActionError("Select an active operator.");
+      const message = "Select an active operator.";
+      setActionError(message);
+      toast.error(message);
       return;
     }
     setSubmitting(true);
@@ -139,10 +150,15 @@ export default function AdminRequestDetailsView({ requestId }) {
         },
       );
       setRequest((prev) => ({ ...prev, ...updated }));
-      setActionSuccess("Operator reassigned successfully.");
+      const successMessage =
+        "Operator reassigned successfully. The customer and newly assigned operator were notified.";
+      setActionSuccess(successMessage);
+      toast.success(successMessage, { title: "Operator reassigned" });
       setRetryCount((c) => c + 1);
     } catch (err) {
-      setActionError(err?.message || "Could not reassign operator.");
+      const message = err?.message || "Could not reassign operator.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -153,7 +169,9 @@ export default function AdminRequestDetailsView({ requestId }) {
     setActionError("");
     setActionSuccess("");
     if (!rejectionReason.trim()) {
-      setActionError("Enter a rejection reason.");
+      const message = "Enter a rejection reason.";
+      setActionError(message);
+      toast.error(message);
       return;
     }
     setSubmitting(true);
@@ -166,10 +184,14 @@ export default function AdminRequestDetailsView({ requestId }) {
         },
       );
       setRequest((prev) => ({ ...prev, ...updated }));
-      setActionSuccess("Request rejected and customer notified.");
+      const successMessage = "Request rejected and customer notified.";
+      setActionSuccess(successMessage);
+      toast.success(successMessage, { title: "Request rejected" });
       setRetryCount((c) => c + 1);
     } catch (err) {
-      setActionError(err?.message || "Could not reject request.");
+      const message = err?.message || "Could not reject request.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -183,9 +205,14 @@ export default function AdminRequestDetailsView({ requestId }) {
       await fetchWithAuth(`/api/pickup-requests/${requestId}`, {
         method: "DELETE",
       });
+      toast.success("The pickup request was permanently deleted.", {
+        title: "Request deleted",
+      });
       router.replace("/admin/requests");
     } catch (err) {
-      setActionError(err?.message || "Could not delete request.");
+      const message = err?.message || "Could not delete request.";
+      setActionError(message);
+      toast.error(message);
       setSubmitting(false);
     }
   };

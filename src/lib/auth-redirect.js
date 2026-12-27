@@ -26,6 +26,27 @@ export function getProfilePathForRole(role) {
   }
 }
 
+export function getRequestDetailsPathForRole(role, requestId) {
+  const rawId =
+    requestId && typeof requestId === "object"
+      ? requestId._id || requestId.id
+      : requestId;
+  if (!rawId) return null;
+
+  const encodedId = encodeURIComponent(String(rawId));
+  const normalizedRole = String(role || "customer").trim().toLowerCase();
+
+  switch (normalizedRole) {
+    case "admin":
+      return `/admin/requests/${encodedId}`;
+    case "operator":
+      return `/operator/requests/${encodedId}`;
+    case "customer":
+    default:
+      return `/dashboard/requests/${encodedId}`;
+  }
+}
+
 export function formatRoleLabel(role) {
   const normalizedRole = String(role || "customer").trim().toLowerCase();
 

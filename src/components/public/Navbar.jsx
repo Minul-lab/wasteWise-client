@@ -19,6 +19,7 @@ import {
   getProfilePathForRole,
 } from "@/lib/auth-redirect";
 import UploadedImage from "@/components/upload/UploadedImage";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import Brand from "./Brand";
 
 const links = [
@@ -161,7 +162,15 @@ export default function Navbar() {
           })}
         </div>
 
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="ml-auto flex items-center gap-2 md:gap-2.5">
+          {!isPending && user && (
+            <NotificationBell
+              key={user.id || user.email || "account"}
+              user={user}
+            />
+          )}
+
+          <div className="hidden items-center gap-2.5 md:flex">
           {isPending ? (
             <span className="inline-flex items-center rounded-full border border-[#dce8df] bg-[#f7faf7] px-4 py-2 text-sm text-[#53665a]">
               Checking session...
@@ -324,6 +333,7 @@ export default function Navbar() {
             </div>
           </div>
         </details>
+        </div>
       </nav>
     </header>
   );

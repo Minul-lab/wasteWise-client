@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api-client";
+import { useToast } from "@/components/ui/toast";
 
 function CategoryRecyclingCard({
   pickup,
@@ -17,6 +18,7 @@ function CategoryRecyclingCard({
   existingRecord,
   onSaved,
 }) {
+  const { toast } = useToast();
   const actual = Number(item.actualWeightKg ?? 0);
   const [recyclable, setRecyclable] = useState(
     existingRecord ? String(existingRecord.recyclableWeightKg) : String(actual),
@@ -48,14 +50,17 @@ function CategoryRecyclingCard({
       recVal < 0 ||
       nonRecVal < 0
     ) {
-      setError("Enter valid non-negative recyclable and non-recyclable weights.");
+      const message =
+        "Enter valid non-negative recyclable and non-recyclable weights.";
+      setError(message);
+      toast.error(message);
       return;
     }
 
     if (Math.abs(recVal + nonRecVal - actual) > 1e-6) {
-      setError(
-        `Recyclable (${recVal} kg) + Non-recyclable (${nonRecVal} kg) must equal ${actual} kg.`,
-      );
+      const message = `Recyclable (${recVal} kg) + Non-recyclable (${nonRecVal} kg) must equal ${actual} kg.`;
+      setError(message);
+      toast.error(message);
       return;
     }
 
@@ -72,10 +77,14 @@ function CategoryRecyclingCard({
           notes: notes.trim(),
         }),
       });
-      setSuccess("Recycling record saved as PENDING.");
+      const successMessage = "Recycling record saved as PENDING.";
+      setSuccess(successMessage);
+      toast.success(successMessage, { title: "Recycling record saved" });
       onSaved(res?.data, null);
     } catch (err) {
-      setError(err?.message || "Could not save recycling record.");
+      const message = err?.message || "Could not save recycling record.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -98,14 +107,22 @@ function CategoryRecyclingCard({
         },
       );
       const completed = res?.data?.pickup;
-      setSuccess(
+      const successMessage =
         completed?.status === "COMPLETED"
-          ? "Category processed. All categories done — pickup marked COMPLETED!"
-          : "Category marked as PROCESSED.",
-      );
+          ? "Category processed. All categories done — pickup marked COMPLETED! The customer has been notified."
+          : "Category marked as PROCESSED.";
+      setSuccess(successMessage);
+      toast.success(successMessage, {
+        title:
+          completed?.status === "COMPLETED"
+            ? "Pickup completed"
+            : "Category processed",
+      });
       onSaved(res?.data?.record, completed || null);
     } catch (err) {
-      setError(err?.message || "Could not process recycling record.");
+      const message = err?.message || "Could not process recycling record.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }

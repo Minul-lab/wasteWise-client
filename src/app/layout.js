@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Navbar from "@/components/public/Navbar";
 import Footer from "@/components/public/Footer";
+import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
 export const metadata = {
@@ -12,11 +13,13 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
-        <Suspense fallback={<div className="h-[73px] border-b border-[#dce8df] bg-white" />}>
-          <Navbar />
-        </Suspense>
-        <div className="flex-1">{children}</div>
-        <Footer />
+        <ToastProvider>
+          <Suspense fallback={<div className="h-[73px] border-b border-[#dce8df] bg-white" />}>
+            <Navbar />
+          </Suspense>
+          <div className="flex-1">{children}</div>
+          <Footer />
+        </ToastProvider>
       </body>
     </html>
   );

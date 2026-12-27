@@ -20,6 +20,7 @@ import {
 import { fetchWithAuth } from "@/lib/api-client";
 import ImageUploadField from "@/components/upload/ImageUploadField";
 import UploadedImage from "@/components/upload/UploadedImage";
+import { useToast } from "@/components/ui/toast";
 
 const TIME_SLOTS = [
   "08:00 AM - 10:00 AM",
@@ -68,6 +69,7 @@ function formatCurrency(amount) {
 
 export default function OperatorRequestDetailsView({ requestId }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [request, setRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -147,7 +149,10 @@ export default function OperatorRequestDetailsView({ requestId }) {
     setActionSuccess("");
 
     if (!confirmedPickupDate || !confirmedTimeSlot.trim()) {
-      setActionError("Please select both a confirmed pickup date and time slot.");
+      const message =
+        "Please select both a confirmed pickup date and time slot.";
+      setActionError(message);
+      toast.error(message);
       return;
     }
 
@@ -164,9 +169,14 @@ export default function OperatorRequestDetailsView({ requestId }) {
         },
       );
       setRequest((prev) => ({ ...prev, ...updated }));
-      setActionSuccess("Pickup schedule confirmed. Status updated to SCHEDULED.");
+      const successMessage =
+        "Pickup schedule confirmed. Status updated to SCHEDULED.";
+      setActionSuccess(successMessage);
+      toast.success(successMessage, { title: "Pickup scheduled" });
     } catch (err) {
-      setActionError(err?.message || "Could not save pickup schedule.");
+      const message = err?.message || "Could not save pickup schedule.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setScheduling(false);
     }
@@ -182,9 +192,9 @@ export default function OperatorRequestDetailsView({ requestId }) {
       const raw = actualWeights[String(item.category)];
       const parsed = Number(raw);
       if (raw === "" || raw === undefined || !Number.isFinite(parsed) || parsed < 0) {
-        setActionError(
-          `Enter a valid non-negative actual weight for ${item.categoryName}.`,
-        );
+        const message = `Enter a valid non-negative actual weight for ${item.categoryName}.`;
+        setActionError(message);
+        toast.error(message);
         return;
       }
       collectedItems.push({
@@ -209,11 +219,13 @@ export default function OperatorRequestDetailsView({ requestId }) {
         },
       );
       setRequest((prev) => ({ ...prev, ...updated }));
-      setActionSuccess(
-        `Collection recorded. Final fee calculated as ${formatCurrency(updated.finalFee)}. Status is now AWAITING_PAYMENT.`,
-      );
+      const successMessage = `Collection recorded. Final fee calculated as ${formatCurrency(updated.finalFee)}. Status is now AWAITING_PAYMENT. The customer has been notified that payment is due.`;
+      setActionSuccess(successMessage);
+      toast.success(successMessage, { title: "Collection recorded" });
     } catch (err) {
-      setActionError(err?.message || "Could not record waste collection.");
+      const message = err?.message || "Could not record waste collection.";
+      setActionError(message);
+      toast.error(message);
     } finally {
       setCollecting(false);
     }
