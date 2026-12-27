@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { ObjectId } from "mongodb";
-import { auth, authDb } from "@/lib/auth";
+import { auth, authDb, ensureAuthDbConnection } from "@/lib/auth";
 
 export async function POST(request) {
   try {
+    await ensureAuthDbConnection();
     const session = await auth.api.getSession({
       headers: await headers(),
     });
@@ -80,6 +81,7 @@ export async function POST(request) {
       );
     }
 
+    await ensureAuthDbConnection();
     await authDb.collection("user").updateOne(
       { _id: new ObjectId(createdUserId) },
       { $set: { role: "operator", isActive: true, updatedAt: new Date() } },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  CreditCard,
   Loader2,
   MapPin,
   Recycle,
@@ -140,6 +141,8 @@ export default function RequestDetailsView({ requestId }) {
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const payLockRef = useRef(false);
   const [actionSuccess, setActionSuccess] = useState("");
   const [actionError, setActionError] = useState("");
   const [proofImageFailed, setProofImageFailed] = useState(false);
@@ -201,6 +204,40 @@ export default function RequestDetailsView({ requestId }) {
       active = false;
     };
   }, [requestId, attempt, router]);
+
+  const handlePayNow = async () => {
+    if (payLockRef.current || paying) return;
+
+    payLockRef.current = true;
+    setPaying(true);
+    setActionError("");
+    setActionSuccess("");
+
+    try {
+      const response = await fetchWithAuth(
+        `/api/payments/checkout/${encodeURIComponent(requestId)}`,
+        { method: "POST" },
+      );
+
+      const checkoutUrl = response?.data?.checkoutUrl;
+      if (!checkoutUrl) {
+        throw new Error("Stripe Checkout URL was not returned by the server.");
+      }
+
+      window.location.assign(checkoutUrl);
+    } catch (error) {
+      if (error?.status === 401) {
+        router.replace("/login");
+        return;
+      }
+
+      payLockRef.current = false;
+      setPaying(false);
+      setActionError(
+        error?.message || "Could not start Stripe Checkout. Please try again.",
+      );
+    }
+  };
 
   const handleConfirmCancel = async () => {
     if (cancelling) return;
@@ -292,6 +329,8 @@ export default function RequestDetailsView({ requestId }) {
     PAYMENT_BADGES[request.paymentStatus] ||
     "bg-slate-100 text-slate-700 border-slate-200";
   const canCancel = CANCELLABLE_STATUSES.has(request.status);
+  const canPay =
+    request.status === "AWAITING_PAYMENT" && request.paymentStatus !== "PAID";
   const items = Array.isArray(request.items) ? request.items : [];
   const categoryNameById = new Map(
     items.map((item) => [String(item.category), item.categoryName]),
@@ -327,16 +366,36 @@ export default function RequestDetailsView({ requestId }) {
           <ArrowLeft size={16} /> Back to My Requests
         </Link>
 
-        {canCancel && (
-          <button
-            type="button"
-            onClick={() => setShowCancelModal(true)}
-            className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            <XCircle size={16} />
-            Cancel Request
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {canPay && (
+            <button
+              type="button"
+              onClick={handlePayNow}
+              disabled={paying}
+              className="inline-flex items-center gap-2 rounded-full bg-[#064B32] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#0b6241] disabled:cursor-not-allowed disabled:opacity-65"
+            >
+              {paying ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <CreditCard size={16} />
+              )}
+              {paying
+                ? "Redirecting to Stripe..."
+                : `Pay Now (${formatCurrency(request.finalFee)})`}
+            </button>
+          )}
+
+          {canCancel && (
+            <button
+              type="button"
+              onClick={() => setShowCancelModal(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+            >
+              <XCircle size={16} />
+              Cancel Request
+            </button>
+          )}
+        </div>
       </div>
 
       {actionSuccess && (

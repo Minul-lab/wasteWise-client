@@ -1,4 +1,14 @@
-import { auth } from "@/lib/auth";
+import { auth, ensureAuthDbConnection } from "@/lib/auth";
 import { toNextJsHandler } from "better-auth/next-js";
 
-export const { GET, POST } = toNextJsHandler(auth);
+const handlers = toNextJsHandler(auth);
+
+function withAuthDb(handler) {
+  return async (request, context) => {
+    await ensureAuthDbConnection();
+    return handler(request, context);
+  };
+}
+
+export const GET = withAuthDb(handlers.GET);
+export const POST = withAuthDb(handlers.POST);

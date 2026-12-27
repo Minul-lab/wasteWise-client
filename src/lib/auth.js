@@ -4,7 +4,29 @@ import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 
-const mongoClient = new MongoClient(process.env.MONGODB_URI);
+const mongoClient = new MongoClient(process.env.MONGODB_URI, {
+  serverSelectionTimeoutMS: 5000,
+});
+
+let connectPromise = null;
+
+// Vercel reuses the module across requests. After a failed initial connection,
+// the MongoDB driver keeps a closed topology on the cached client. Reconnect
+// explicitly so later requests recover instead of throwing Topology is closed.
+export async function ensureAuthDbConnection() {
+  if (mongoClient.topology?.isConnected?.()) {
+    return mongoClient;
+  }
+
+  if (!connectPromise) {
+    connectPromise = mongoClient.connect().finally(() => {
+      connectPromise = null;
+    });
+  }
+
+  await connectPromise;
+  return mongoClient;
+}
 
 const db = mongoClient.db();
 
@@ -46,6 +68,7 @@ export const auth = betterAuth({
           const { ObjectId } = await import("mongodb");
           const userId = String(session.userId || "");
           if (ObjectId.isValid(userId)) {
+            await ensureAuthDbConnection();
             const user = await db.collection("user").findOne(
               { _id: new ObjectId(userId) },
               { projection: { isActive: 1 } },

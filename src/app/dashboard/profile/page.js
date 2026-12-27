@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { auth, ensureAuthDbConnection } from "@/lib/auth";
 import CustomerProfileView from "./customer-profile-view";
 
 export const metadata = {
@@ -22,6 +22,7 @@ function ProfileLoadingFallback() {
 }
 
 async function ProfileLoader() {
+  await ensureAuthDbConnection();
   const session = await auth.api.getSession({
     headers: await headers(),
   });

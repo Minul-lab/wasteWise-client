@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth, ensureAuthDbConnection } from "@/lib/auth";
 import AccessDeniedView from "@/components/dashboard/AccessDeniedView";
 import CustomerSidebar from "@/components/dashboard/CustomerSidebar";
+import ChatbotWidget from "@/components/chatbot/ChatbotWidget";
 
 function DashboardGuardFallback() {
   return (
@@ -14,6 +15,7 @@ function DashboardGuardFallback() {
 }
 
 async function AuthenticatedCustomerShell({ children }) {
+  await ensureAuthDbConnection();
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -46,6 +48,7 @@ async function AuthenticatedCustomerShell({ children }) {
       <main className="min-w-0 flex-1 px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
         {children}
       </main>
+      <ChatbotWidget />
     </div>
   );
 }

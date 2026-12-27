@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth, ensureAuthDbConnection } from "@/lib/auth";
 import AccessDeniedView from "@/components/dashboard/AccessDeniedView";
 import AdminSidebar from "@/components/dashboard/AdminSidebar";
 
@@ -14,6 +14,7 @@ function AdminGuardFallback() {
 }
 
 async function AuthenticatedAdminShell({ children }) {
+  await ensureAuthDbConnection();
   const session = await auth.api.getSession({
     headers: await headers(),
   });
