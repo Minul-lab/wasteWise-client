@@ -12,6 +12,20 @@ export function getDashboardPathForRole(role) {
   }
 }
 
+export function getProfilePathForRole(role) {
+  const normalizedRole = String(role || "customer").trim().toLowerCase();
+
+  switch (normalizedRole) {
+    case "admin":
+      return "/admin/profile";
+    case "operator":
+      return "/operator/profile";
+    case "customer":
+    default:
+      return "/dashboard/profile";
+  }
+}
+
 export function formatRoleLabel(role) {
   const normalizedRole = String(role || "customer").trim().toLowerCase();
 
