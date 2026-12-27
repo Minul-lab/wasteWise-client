@@ -1,13 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
+import wasteWiseLogo from "../../../public/WasteWise Eco Recycling Logo (2).png";
 
-export default function Brand() {
+export default function Brand({ className = "" }) {
   return (
-    <Link href="/" className="inline-flex shrink-0 items-center gap-2.5" aria-label="WasteWise home">
-      <span className="overflow-hidden rounded-xl bg-[#073b29]">
-        <Image src="/wastewise-logo.webp" alt="" width={54} height={36} className="h-9 w-[54px] object-cover" />
-      </span>
-      <span className="text-xl font-bold tracking-tight text-[#064B32]">Waste<span className="text-[#278443]">Wise</span></span>
+    <Link href="/" className={`brand-mark inline-flex shrink-0 items-center rounded-lg ${className}`} aria-label="WasteWise home">
+      <Image
+        src={wasteWiseLogo}
+        alt="WasteWise"
+        width={172}
+        height={60}
+        className="h-auto w-[145px] sm:w-[172px]"
+        priority
+      />
     </Link>
   );
 }

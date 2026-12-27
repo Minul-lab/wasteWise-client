@@ -21,6 +21,7 @@ import {
 import UploadedImage from "@/components/upload/UploadedImage";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import Brand from "./Brand";
+import ThemeToggle from "./ThemeToggle";
 
 const links = [
   { href: "/", label: "Home" },
@@ -163,6 +164,7 @@ export default function Navbar() {
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:gap-2.5">
+          <ThemeToggle />
           {!isPending && user && (
             <NotificationBell
               key={user.id || user.email || "account"}

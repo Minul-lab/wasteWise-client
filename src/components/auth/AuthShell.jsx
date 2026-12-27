@@ -1,6 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
 import { Leaf } from "lucide-react";
+import Brand from "@/components/public/Brand";
 
 export default function AuthShell({
   eyebrow,
@@ -23,20 +22,7 @@ export default function AuthShell({
       <div className="relative mx-auto max-w-md">
         <div className="rounded-3xl border border-[#dce8df] bg-white p-7 shadow-xl shadow-[#064B32]/8 sm:p-9">
           <div className="mb-7 text-center">
-            <Link
-              href="/"
-              className="mx-auto mb-4 inline-flex overflow-hidden rounded-2xl bg-[#073b29] p-1 shadow-sm"
-              aria-label="WasteWise home"
-            >
-              <Image
-                src="/wastewise-logo.webp"
-                alt="WasteWise logo"
-                width={66}
-                height={44}
-                className="h-11 w-[66px] rounded-xl object-cover"
-                priority
-              />
-            </Link>
+            <Brand className="mb-4" />
 
             {eyebrow && (
               <p className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#b9d8be] bg-[#f1f7ef] px-3 py-1 text-[11px] font-bold tracking-[0.14em] text-[#286441] uppercase">

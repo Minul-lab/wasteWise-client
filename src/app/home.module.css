@@ -38,6 +38,11 @@
   background: repeating-radial-gradient(circle, transparent 0 22px, rgb(255 255 255 / 12%) 23px 24px, transparent 25px 37px);
 }
 
+:global(.dark) .hero {
+  background: radial-gradient(ellipse at 90% 15%, #244b32, transparent 45%),
+    linear-gradient(120deg, #14271b, #193522);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .heroCopy, .heroArt, .card {
     animation: none;
