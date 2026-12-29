@@ -11,7 +11,7 @@ The Next.js frontend for **WasteWise**, a smart waste collection and recycling p
 admin@wastewise.test
 customer@wastewise.test
 operator@wastewise.test
-12345678
+Password : 12345678
 passsword is same for all
 
 ## Features
