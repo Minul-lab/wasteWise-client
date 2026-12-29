@@ -7,6 +7,12 @@ The Next.js frontend for **WasteWise**, a smart waste collection and recycling p
 | Live website | [wastewise-opal-three.vercel.app](https://wastewise-opal-three.vercel.app/) |
 | Backend API | [wastewise-server.vercel.app](https://wastewise-server.vercel.app/) |
 | API health | [GET /api/health](https://wastewise-server.vercel.app/api/health) |
+## Demo credentials
+admin@wastewise.test
+customer@wastewise.test
+operator@wastewise.test
+12345678
+passsword is same for all
 
 ## Features
 
